@@ -1,39 +1,95 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Write & Release</title>
-    <meta name="description" content="Write your thoughts and let them go. Nothing is saved.">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Write & Release</title>
+  <meta name="description" content="Write your thoughts and let them go. Nothing is saved — ever.">
+  <meta name="theme-color" content="#e8e4f0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="controls">
-        <button id="themeToggle" class="icon-btn" aria-label="Toggle theme">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-        </button>
+  <a class="skip-link" href="#thoughtInput">Skip to writing area</a>
+
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-glow ambient-glow--a"></div>
+    <div class="ambient-glow ambient-glow--b"></div>
+    <div id="particles-container"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <div>
+        <h1>Write & Release</h1>
+        <p class="tagline">A quiet place to put words down — then let them go.</p>
+      </div>
     </div>
+    <button type="button" id="themeToggle" class="icon-btn" aria-label="Switch to dark mode">
+      <svg class="icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+      <svg class="icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+      </svg>
+    </button>
+  </header>
 
-    <main class="container">
-        <div class="input-area" id="inputArea">
-            <textarea id="thoughtInput" placeholder="Write your thoughts here..."></textarea>
-            <div class="placeholder-text">Let your thoughts fly away...</div>
+  <main class="container">
+    <section class="write-panel" aria-labelledby="write-heading">
+      <h2 id="write-heading" class="visually-hidden">Your thought</h2>
+
+      <div class="write-card" id="inputArea">
+        <label for="thoughtInput" class="write-label">What's on your mind?</label>
+        <textarea
+          id="thoughtInput"
+          rows="8"
+          maxlength="2000"
+          autocomplete="off"
+          spellcheck="true"
+          placeholder="Type freely. Nothing leaves this page until you choose to release it."
+          aria-describedby="promptHint charCount"
+        ></textarea>
+        <div class="write-meta">
+          <p id="promptHint" class="prompt-hint" aria-live="polite"></p>
+          <span id="charCount" class="char-count" aria-live="polite">0 / 2000</span>
         </div>
-        
-        <div class="actions">
-            <button id="releaseBtn" class="release-btn" disabled>Release</button>
-        </div>
+      </div>
 
-        <div id="message" class="message hidden">It's gone.</div>
-        <p class="disclaimer">
-            my website didn't save anything from you — no data collected, no strings attached.<br>
-            Thanks for visiting<br>
-            Made with Claude and my idea. — ah
-        </p>
-    </main>
+      <div class="actions">
+        <button type="button" id="clearBtn" class="ghost-btn" disabled aria-label="Clear text without releasing">
+          Clear
+        </button>
+        <button type="button" id="releaseBtn" class="release-btn" disabled>
+          <span class="release-btn__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M12 19V5M5 12l7-7 7 7"></path>
+            </svg>
+          </span>
+          <span class="release-btn__text">Release</span>
+        </button>
+      </div>
+      <p class="shortcut-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to release</p>
+    </section>
 
-    <script src="app.js"></script>
+    <div id="message" class="toast" role="status" aria-live="assertive" aria-atomic="true" hidden>
+      <span class="toast-icon" aria-hidden="true">✦</span>
+      <span class="toast-text">Released. It's gone.</span>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <p class="privacy-note">
+      <span class="privacy-icon" aria-hidden="true">🔒</span>
+      Nothing is saved, synced, or sent anywhere. Your words exist only while you type.
+    </p>
+    <p class="credit">Made with care by <a href="https://antthein.github.io/" rel="noopener noreferrer">Antt Hein</a></p>
+  </footer>
+
+  <script src="app.js"></script>
 </body>
 </html>

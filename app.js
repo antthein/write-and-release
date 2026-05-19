@@ -1,114 +1,202 @@
+const PROMPTS = [
+  'What felt heavy today?',
+  'What would you tell a friend in your shoes?',
+  'What are you ready to leave behind?',
+  'No one will read this — write honestly.',
+  'Let it be messy. You can release it when ready.',
+];
+
+const TOAST_MESSAGES = [
+  'Released. It\'s gone.',
+  'Let go. Breathe.',
+  'You released it. Well done.',
+  'Gone — like it never was.',
+];
+
+const RELEASE_MS = 1400;
+const TOAST_MS = 3200;
+
 document.addEventListener('DOMContentLoaded', () => {
-    const textarea = document.getElementById('thoughtInput');
-    const releaseBtn = document.getElementById('releaseBtn');
-    const inputArea = document.getElementById('inputArea');
-    const message = document.getElementById('message');
-    const themeToggle = document.getElementById('themeToggle');
+  const textarea = document.getElementById('thoughtInput');
+  const releaseBtn = document.getElementById('releaseBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const inputArea = document.getElementById('inputArea');
+  const message = document.getElementById('message');
+  const themeToggle = document.getElementById('themeToggle');
+  const charCount = document.getElementById('charCount');
+  const promptHint = document.getElementById('promptHint');
+  const toastText = message.querySelector('.toast-text');
+  const maxLen = Number(textarea.getAttribute('maxlength')) || 2000;
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Core Logic
+  let isReleasing = false;
+  let particleInterval = null;
 
-    // Auto-focus textarea
+  initTheme();
+  setPrompt();
+  updateControls();
+  textarea.focus();
+
+  textarea.addEventListener('input', updateControls);
+
+  textarea.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (!releaseBtn.disabled) releaseThought();
+    }
+    if (e.key === 'Escape' && textarea.value && !isReleasing) {
+      e.preventDefault();
+      clearText();
+    }
+  });
+
+  releaseBtn.addEventListener('click', releaseThought);
+  clearBtn.addEventListener('click', clearText);
+  themeToggle.addEventListener('click', toggleTheme);
+
+  window.addEventListener('beforeunload', () => {
+    textarea.value = '';
+  });
+
+  if (!prefersReducedMotion) {
+    startAmbientParticles();
+  }
+
+  const shortcutHint = document.querySelector('.shortcut-hint');
+  if (shortcutHint && /Mac|iPhone|iPad/.test(navigator.platform)) {
+    shortcutHint.innerHTML = '<kbd>⌘</kbd> + <kbd>Enter</kbd> to release';
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem('wr-theme');
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const theme = saved || (systemDark ? 'dark' : 'light');
+    applyTheme(theme);
+  }
+
+  function applyTheme(theme) {
+    document.body.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+    document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
+    themeToggle.setAttribute(
+      'aria-label',
+      theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+    );
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.content = theme === 'dark' ? '#14121a' : '#e8e4f0';
+    }
+  }
+
+  function toggleTheme() {
+    const next = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    localStorage.setItem('wr-theme', next);
+  }
+
+  function setPrompt() {
+    const prompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+    promptHint.textContent = prompt;
+  }
+
+  function updateControls() {
+    const len = textarea.value.length;
+    const hasText = textarea.value.trim().length > 0;
+
+    charCount.textContent = `${len} / ${maxLen}`;
+    charCount.classList.toggle('near-limit', len >= maxLen * 0.9);
+
+    releaseBtn.disabled = !hasText || isReleasing;
+    clearBtn.disabled = !hasText || isReleasing;
+  }
+
+  function clearText() {
+    if (isReleasing || !textarea.value) return;
+    textarea.value = '';
+    updateControls();
     textarea.focus();
+  }
 
-    // Enable button only when there is text
-    textarea.addEventListener('input', () => {
-        if (textarea.value.trim().length > 0) {
-            releaseBtn.classList.add('visible');
-            releaseBtn.removeAttribute('disabled');
-        } else {
-            releaseBtn.classList.remove('visible');
-            releaseBtn.setAttribute('disabled', '');
-        }
-    });
+  function releaseThought() {
+    if (isReleasing || !textarea.value.trim()) return;
 
-    // Release Text Logic
-    releaseBtn.addEventListener('click', () => {
-        if (!textarea.value.trim()) return;
+    isReleasing = true;
+    releaseBtn.disabled = true;
+    clearBtn.disabled = true;
+    releaseBtn.classList.add('releasing', 'fading-out');
+    inputArea.classList.add('releasing');
 
-        // 1. Animate textarea away
-        inputArea.classList.add('releasing');
-        releaseBtn.classList.add('fading-out');
-
-        // 2. Clear text after animation and reset
-        setTimeout(() => {
-            textarea.value = '';
-            inputArea.classList.remove('releasing');
-            releaseBtn.classList.remove('visible');
-            releaseBtn.classList.remove('fading-out');
-            releaseBtn.setAttribute('disabled', '');
-
-            // 3. Show "It's gone" message
-            showMessage();
-
-            // 4. Refocus for new thought (optional, maybe better to just rest)
-            // textarea.focus(); 
-        }, 1500); // Matches CSS animation duration
-    });
-
-    function showMessage() {
-        message.classList.add('show');
-        setTimeout(() => {
-            message.classList.remove('show');
-        }, 4000); // 1s delay + 3s fadeout
+    if (!prefersReducedMotion) {
+      spawnBurstParticles();
     }
 
-    // Theme Toggle Logic
-    themeToggle.addEventListener('click', () => {
-        const body = document.body;
-        const currentTheme = body.getAttribute('data-theme');
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    setTimeout(() => {
+      textarea.value = '';
+      inputArea.classList.remove('releasing');
+      releaseBtn.classList.remove('releasing', 'fading-out');
+      isReleasing = false;
+      updateControls();
+      showToast();
+      setPrompt();
+      textarea.focus();
+    }, prefersReducedMotion ? 200 : RELEASE_MS);
+  }
 
-        body.setAttribute('data-theme', newTheme);
-        updateThemeIcon(newTheme);
-    });
+  function showToast() {
+    toastText.textContent = TOAST_MESSAGES[Math.floor(Math.random() * TOAST_MESSAGES.length)];
+    message.hidden = false;
+    message.classList.add('show');
 
-    function updateThemeIcon(theme) {
-        // Simple icon switch (Sun/Moon)
-        const svg = themeToggle.querySelector('svg');
-        if (theme === 'dark') {
-            // Moon icon (already default, but let's make it explicit or switch to Sun if it was Sun)
-            // For now, toggle pure rotation/opacity or path
-            svg.innerHTML = '<path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>'; // Sun
-        } else {
-            svg.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'; // Moon
-        }
+    setTimeout(() => {
+      message.classList.remove('show');
+      setTimeout(() => {
+        message.hidden = true;
+      }, 400);
+    }, TOAST_MS);
+  }
+
+  function spawnBurstParticles() {
+    const rect = inputArea.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const count = 24;
+
+    for (let i = 0; i < count; i += 1) {
+      const el = document.createElement('div');
+      el.className = 'burst-particle';
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const dist = 60 + Math.random() * 100;
+      el.style.left = `${cx}px`;
+      el.style.top = `${cy}px`;
+      el.style.setProperty('--bx', `${Math.cos(angle) * dist}px`);
+      el.style.setProperty('--by', `${Math.sin(angle) * dist - 40}px`);
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1000);
     }
+  }
 
-    // Privacy safeguard: Clear textarea on unload
-    window.addEventListener('beforeunload', () => {
-        textarea.value = '';
-    });
+  function startAmbientParticles() {
+    const container = document.getElementById('particles-container');
+    if (!container) return;
 
-    // Particle System
-    function createParticles() {
-        const container = document.createElement('div');
-        container.id = 'particles-container';
-        document.body.appendChild(container);
+    particleInterval = setInterval(() => {
+      if (document.hidden) return;
 
-        setInterval(() => {
-            const particle = document.createElement('div');
-            particle.classList.add('particle');
+      const particle = document.createElement('div');
+      particle.className = 'particle';
 
-            // Randomize properties
-            const size = Math.random() * 5 + 2; // 2px to 7px
-            const left = Math.random() * 100; // 0% to 100%
-            const duration = Math.random() * 20 + 10; // 10s to 30s
-            const drift = (Math.random() - 0.5) * 100 + 'px'; // -50px to 50px drift
+      const size = Math.random() * 4 + 2;
+      const left = Math.random() * 100;
+      const duration = Math.random() * 18 + 14;
+      const drift = `${(Math.random() - 0.5) * 80}px`;
 
-            particle.style.width = `${size}px`;
-            particle.style.height = `${size}px`;
-            particle.style.left = `${left}%`;
-            particle.style.setProperty('--float-duration', `${duration}s`);
-            particle.style.setProperty('--drift', drift);
+      particle.style.width = `${size}px`;
+      particle.style.height = `${size}px`;
+      particle.style.left = `${left}%`;
+      particle.style.setProperty('--float-duration', `${duration}s`);
+      particle.style.setProperty('--drift', drift);
 
-            container.appendChild(particle);
-
-            // Cleanup
-            setTimeout(() => {
-                particle.remove();
-            }, duration * 1000);
-        }, 1000); // New particle every 1s
-    }
-
-    createParticles();
+      container.appendChild(particle);
+      setTimeout(() => particle.remove(), duration * 1000);
+    }, 2200);
+  }
 });
